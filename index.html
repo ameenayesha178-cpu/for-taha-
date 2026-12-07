@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For You, Taha — Bioluminescent Lycoris Radiata</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Editorial & Technical Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@300;400&family=Playfair+Display:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+
+    <!-- Three.js r128 UMD + Post-Processing Bloom Pipeline (Zero CORS / Importmap issues) -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #020308;
+            color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        #webglContainer, #fallbackCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+            cursor: grab;
+        }
+
+        #webglContainer:active, #fallbackCanvas:active {
+            cursor: grabbing;
+        }
+
+        .font-editorial {
+            font-family: 'Cormorant Garamond', 'Playfair Display', serif;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Sleek Obsidian Frosted Glass */
+        .glass-card {
+            background: rgba(7, 10, 20, 0.48);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .glass-pill {
+            background: rgba(8, 12, 24, 0.56);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+            transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .glass-pill:hover {
+            background: rgba(16, 22, 42, 0.78);
+            border-color: rgba(255, 255, 255, 0.28);
+            transform: translateY(-1px);
+        }
+
+        .glass-pill:active {
+            transform: translateY(0);
+        }
+
+        /* Kiss Button Radiant Breathing Pulse */
+        @keyframes kissAura {
+            0%, 100% {
+                box-shadow: 0 0 18px rgba(244, 63, 94, 0.22), inset 0 0 12px rgba(244, 63, 94, 0.08);
+                border-color: rgba(251, 113, 133, 0.32);
+            }
+            50% {
+                box-shadow: 0 0 28px rgba(244, 63, 94, 0.42), inset 0 0 16px rgba(251, 113, 133, 0.18);
+                border-color: rgba(253, 164, 175, 0.55);
+            }
+        }
+
+        .kiss-pill-glow {
+            animation: kissAura 3.6s ease-in-out infinite;
+        }
+
+        /* Palette Pill Active State */
+        .palette-pill {
+            background: rgba(8, 12, 24, 0.48);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .palette-pill:hover {
+            border-color: rgba(255, 255, 255, 0.26);
+            color: #ffffff;
+        }
+
+        .palette-pill.active {
+            background: rgba(255, 255, 255, 0.11);
+            border-color: rgba(255, 255, 255, 0.48);
+            color: #ffffff;
+            box-shadow: 0 0 20px rgba(125, 211, 252, 0.22);
+        }
+
+        .title-luminance {
+            text-shadow: 0 0 32px rgba(244, 114, 182, 0.28), 0 0 65px rgba(56, 189, 248, 0.18);
+        }
+
+        /* HUD Hide / Show Transition */
+        .hud-layer {
+            transition: opacity 0.45s ease, visibility 0.45s ease;
+        }
+
+        .hud-hidden {
+            opacity: 0 !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+        }
+
+        /* Whisper Toast Animation */
+        @keyframes whisperToast {
+            0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+            14% { opacity: 1; transform: translateY(0) scale(1); }
+            84% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-8px) scale(0.98); }
+        }
+
+        .whisper-animate {
+            animation: whisperToast 3.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* DOM Floating Kiss / Sparkle Trail */
+        @keyframes floatTrail {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6) translateY(0); }
+            20% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.05) translateY(-16px); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.85) translateY(-95px); }
+        }
+
+        .kiss-trail-item {
+            position: fixed;
+            pointer-events: none;
+            z-index: 15;
+            animation: floatTrail 2.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            filter: drop-shadow(0 0 10px rgba(251, 113, 133, 0.75));
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Primary WebGL / Three.js Viewport -->
+    <div id="webglContainer"></div>
+
+    <!-- High-DPI Canvas 2D Fallback (Only activated if WebGL context is unavailable) -->
+    <canvas id="fallbackCanvas" class="hidden"></canvas>
+
+    <!-- Ultra-Refined Minimalist HUD (Leaves 90%+ of the 3D Bloom Unobstructed) -->
+    <div id="hudLayer" class="hud-layer fixed inset-0 pointer-events-none flex flex-col justify-between p-4 sm:p-6 md:p-8 z-10">
+
+        <!-- TOP ROW: Collapsible Editorial Card (Left) + Floating Action Pills (Right) -->
+        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3.5">
+
+            <!-- Top-Left Compact Glassmorphism Note Card -->
+            <div id="noteCard" class="glass-card rounded-2xl p-4 sm:p-5 max-w-[390px] sm:max-w-[425px] pointer-events-auto relative">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <div class="flex items-center gap-2">
+                        <span id="statusDot" class="inline-block w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+                        <span class="font-mono-tech text-[9.5px] sm:text-[10px] uppercase tracking-[0.24em] text-slate-400">
+                            LYCORIS RADIATA &bull; BIOLUMINESCENT STUDY
+                        </span>
+                    </div>
+                    <button onclick="toggleHUD()" class="text-slate-400 hover:text-white transition-colors p-1 rounded-lg hover:bg-white/5 cursor-pointer" title="Hide HUD (H)">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <h1 class="font-editorial text-[1.95rem] sm:text-[2.35rem] font-normal tracking-tight text-white title-luminance leading-[1.08] mb-2">
+                    For You, <span class="italic font-medium text-rose-200">Taha</span>
+                </h1>
+
+                <p class="text-[12.5px] sm:text-[13px] leading-[1.68] text-slate-300/90 font-light tracking-wide">
+                    I’m really sorry, Taha — <span class="text-white font-normal">please maaf kar do</span>. Next time aisa kabhi nahi hoga… <span class="text-rose-200 font-normal">subah pakka call karungi</span> aur aaram se baat karenge. Sending you the warmest kiss.
+                </p>
+            </div>
+
+            <!-- Top-Right Minimalist Floating Action Pills -->
+            <div class="flex flex-wrap items-center gap-2 pointer-events-auto self-start">
+                <!-- Send a Kiss Button -->
+                <button id="kissBtn" onclick="triggerKissSurge()" class="glass-pill kiss-pill-glow px-3.5 sm:px-4 py-2 rounded-full flex items-center gap-2 text-xs sm:text-[12.5px] font-normal tracking-wide text-rose-100 cursor-pointer group">
+                    <span class="text-sm transition-transform duration-300 group-hover:scale-125">💋</span>
+                    <span>Send a Kiss</span>
+                    <span id="kissBadge" class="hidden font-mono-tech text-[10px] px-1.5 py-0.5 rounded-full bg-rose-500/25 text-rose-200 border border-rose-400/35">0</span>
+                </button>
+
+                <!-- Subah Pakka Call Interactive Vow Pill -->
+                <button id="vowBtn" onclick="toggleCallVow()" class="glass-pill px-3.5 sm:px-4 py-2 rounded-full flex items-center gap-2 text-xs sm:text-[12.5px] font-normal tracking-wide text-slate-200 cursor-pointer">
+                    <span id="vowDot" class="w-1.5 h-1.5 rounded-full bg-amber-300/85 shadow-[0_0_8px_rgba(252,211,77,0.75)] transition-all"></span>
+                    <span id="vowText">Subah Pakka Call</span>
+                </button>
+
+                <!-- Ambient Harp/Chime Audio Toggle -->
+                <button id="soundBtn" onclick="toggleAudio()" class="glass-pill p-2 rounded-full text-slate-300 hover:text-white cursor-pointer" title="Toggle Ambient Chimes">
+                    <svg id="soundOnIcon" class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    </svg>
+                    <svg id="soundOffIcon" class="w-4 h-4 text-slate-400 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- CENTER FLOATING WHISPER TOAST SLOT -->
+        <div id="whisperSlot" class="self-center my-auto pointer-events-none"></div>
+
+        <!-- BOTTOM ROW: Subtle Control Legend & Palette Pills (Left) + HUD Toggle (Right) -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
+
+            <!-- Bottom-Left Palette Pills & Legend -->
+            <div class="flex flex-col gap-2 pointer-events-auto">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button onclick="applyPalette(0)" id="pal0" class="palette-pill active px-2.5 py-1 rounded-full flex items-center gap-1.5 text-[10.5px] font-mono-tech text-slate-200 cursor-pointer">
+                        <span class="w-1.5 h-1.5 rounded-full bg-gradient-to-tr from-cyan-400 via-violet-400 to-rose-400"></span>
+                        <span>1 Bioluminescent Abyss</span>
+                    </button>
+
+                    <button onclick="applyPalette(1)" id="pal1" class="palette-pill px-2.5 py-1 rounded-full flex items-center gap-1.5 text-[10.5px] font-mono-tech text-slate-300 cursor-pointer">
+                        <span class="w-1.5 h-1.5 rounded-full bg-gradient-to-tr from-rose-500 via-pink-400 to-amber-200"></span>
+                        <span>2 Crimson Kiss</span>
+                    </button>
+
+                    <button onclick="applyPalette(2)" id="pal2" class="palette-pill px-2.5 py-1 rounded-full flex items-center gap-1.5 text-[10.5px] font-mono-tech text-slate-300 cursor-pointer">
+                        <span class="w-1.5 h-1.5 rounded-full bg-gradient-to-tr from-sky-400 via-indigo-300 to-amber-200"></span>
+                        <span>3 Midnight Silk</span>
+                    </button>
+
+                    <button onclick="regenerateBloom()" class="palette-pill px-2.5 py-1 rounded-full text-[10.5px] font-mono-tech text-slate-300 cursor-pointer" title="Shortcut: R">
+                        R New Bloom
+                    </button>
+
+                    <button onclick="togglePause()" id="pausePill" class="palette-pill px-2.5 py-1 rounded-full text-[10.5px] font-mono-tech text-slate-300 cursor-pointer" title="Shortcut: Space">
+                        Space Pause
+                    </button>
+                </div>
+
+                <p class="font-mono-tech text-[10px] tracking-[0.14em] text-slate-400/75 pl-0.5">
+                    Drag to Orbit &bull; Scroll/Pinch to Zoom &bull; Click Flower for Kiss Pulse
+                </p>
+            </div>
+
+            <!-- Bottom-Right Minimal HUD Toggle -->
+            <div class="self-end pointer-events-auto">
+                <button onclick="toggleHUD()" class="glass-pill px-2.5 py-1 rounded-full font-mono-tech text-[10px] text-slate-300 cursor-pointer" title="Toggle HUD (H)">
+                    [H] Hide HUD
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Restore HUD Floating Pill (Shown only when HUD is collapsed) -->
+    <button id="restoreHudBtn" onclick="toggleHUD()" class="hidden fixed bottom-5 right-5 z-20 glass-pill px-3 py-1.5 rounded-full font-mono-tech text-[10.5px] text-slate-200 cursor-pointer">
+        [H] Show HUD
+    </button>
+
+    <script>
+        // ============================================================================
+        // 1. SPECTRAL COLOR PALETTES & SHARED APPLICATION STATE
+        // ============================================================================
+        const PALETTES = [
+            {
+                name: 'Bioluminescent Abyss',
+                bgHex: 0x020309,
+                fogHex: 0x030511,
+                stemBase: 0x0e7490,
+                stemTip: 0x38bdf8,
+                petalBase: 0x4f46e5,      // Deep Indigo-Violet Core
+                petalMid: 0x06b6d4,       // Luminous Cyan
+                petalTip: 0xf43f5e,       // Crimson-Orchid Tip
+                veinHex: 0xa5f3fc,        // Electric Ice Vein
+                filamentBase: 0x38bdf8,
+                filamentTip: 0xf472b6,
+                antherHex: 0xfde047,      // Golden Pollen Anther
+                sporeHexA: 0x38bdf8,
+                sporeHexB: 0xf472b6,
+                sporeHexC: 0xc084fc,
+                lightPrimary: 0x38bdf8,
+                lightAccent: 0xf43f5e,
+                dotCss: '#22d3ee'
+            },
+            {
+                name: 'Crimson Kiss',
+                bgHex: 0x050205,
+                fogHex: 0x0b0308,
+                stemBase: 0x881337,
+                stemTip: 0xf43f5e,
+                petalBase: 0x9f1239,      // Deep Velvet Ruby
+                petalMid: 0xe11d48,       // Radiant Crimson
+                petalTip: 0xfdba74,       // Warm Rose-Gold Tip
+                veinHex: 0xffe4e6,        // Soft Pearl-Rose Midrib
+                filamentBase: 0xfb7185,
+                filamentTip: 0xfef08a,
+                antherHex: 0xfef08a,      // Sunlit Gold Tip
+                sporeHexA: 0xfb7185,
+                sporeHexB: 0xfcd34d,
+                sporeHexC: 0xf472b6,
+                lightPrimary: 0xf43f5e,
+                lightAccent: 0xfbbf24,
+                dotCss: '#fb7185'
+            },
+            {
+                name: 'Midnight Silk',
+                bgHex: 0x02040b,
+                fogHex: 0x040817,
+                stemBase: 0x1e3a8a,
+                stemTip: 0x60a5fa,
+                petalBase: 0x1d4ed8,      // Celestial Sapphire
+                petalMid: 0x818cf8,       // Iridescent Periwinkle
+                petalTip: 0xfef3c7,       // Warm Pearl-Gold Tip
+                veinHex: 0xf8fafc,        // Pure Silk White Midrib
+                filamentBase: 0x93c5fd,
+                filamentTip: 0xfde68a,
+                antherHex: 0xfbbf24,      // Warm Gold Anther
+                sporeHexA: 0x93c5fd,
+                sporeHexB: 0xfde68a,
+                sporeHexC: 0xe2e8f0,
+                lightPrimary: 0x60a5fa,
+                lightAccent: 0xfbbf24,
+                dotCss: '#60a5fa'
+            }
+        ];
+
+        let currentPaletteIdx = 0;
+        let isPaused = false;
+        let soundEnabled = true;
+        let kissCount = 0;
+        let vowLocked = false;
+        let bloomSeed = 42.19;
+
+        // Shockwave surge state (0 = idle, 1 = peak surge traveling stem -> petals -> anthers)
+        let surgeProgress = -1; // -1 means inactive; 0..1.35 active wave
+        let surgeIntensity = 0;
+        let vowGoldBlend = 0;   // Smoothly blends warm sunrise gold-rose when Subah Call vow is locked
+
+        // ============================================================================
+        // 2. WEB AUDIO API — ETHEREAL HARP & CHIME SYNTHESIZER
+        // ============================================================================
+        let audioCtx = null;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playHarpArpeggio(isVow = false) {
+            if (!soundEnabled) return;
+            try {
+                ensureAudioContext();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+                // Lydian / Major-9th ethereal frequencies (D4, F#4, A4, C#5, E5, A5)
+                const notes = isVow
+                    ? [293.66, 369.99, 440.00, 554.37, 659.25, 880.00]
+                    : [329.63, 415.30, 493.88, 659.25, 830.61];
+
+                notes.forEach((freq, idx) => {
+                    const start = now + idx * 0.085;
+                    const osc = audioCtx.createOscillator();
+                    const subOsc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, start);
+
+                    subOsc.type = 'triangle';
+                    subOsc.frequency.setValueAtTime(freq * 2, start);
+
+                    const subGain = audioCtx.createGain();
+                    subGain.gain.setValueAtTime(0.004, start);
+                    subGain.gain.exponentialRampToValueAtTime(0.0001, start + 1.4);
+
+                    gain.gain.setValueAtTime(0.0001, start);
+                    gain.gain.exponentialRampToValueAtTime(0.028, start + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, start + 2.2);
+
+                    osc.connect(gain);
+                    subOsc.connect(subGain);
+                    subGain.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(start);
+                    subOsc.start(start);
+                    osc.stop(start + 2.3);
+                    subOsc.stop(start + 2.3);
+                });
+            } catch (e) {}
+        }
+
+        function toggleAudio() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundOnIcon').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('soundOffIcon').classList.toggle('hidden', soundEnabled);
+            if (soundEnabled) {
+                playHarpArpeggio(false);
+                showWhisper('Ambient harp chimes enabled ✨');
+            }
+        }
+
+        // ============================================================================
+        // 3. HUD INTERACTIONS, KISS SURGE & VOW LOCK
+        // ============================================================================
+        function showWhisper(message) {
+            const slot = document.getElementById('whisperSlot');
+            slot.innerHTML = `
+                <div class="whisper-animate glass-pill px-4 py-2 rounded-full text-xs sm:text-[13px] text-rose-100 font-light tracking-wide text-center shadow-lg">
+                    ${message}
+                </div>
+            `;
+        }
+
+        function spawnDomKissTrail(clientX, clientY) {
+            const glyphs = ['💋', '✨', '❤️', '✨'];
+            for (let i = 0; i < 6; i++) {
+                const el = document.createElement('div');
+                el.className = 'kiss-trail-item text-sm sm:text-base';
+                el.textContent = glyphs[i % glyphs.length];
+                const offsetX = (Math.random() - 0.5) * 90;
+                const offsetY = (Math.random() - 0.5) * 45;
+                el.style.left = `${clientX + offsetX}px`;
+                el.style.top = `${clientY + offsetY}px`;
+                el.style.animationDelay = `${i * 0.08}s`;
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 2600);
+            }
+        }
+
+        function triggerKissSurge(clientX = window.innerWidth * 0.5, clientY = window.innerHeight * 0.48) {
+            kissCount++;
+            const badge = document.getElementById('kissBadge');
+            badge.textContent = kissCount;
+            badge.classList.remove('hidden');
+
+            // Launch 3D bioluminescent wave from stem -> petals -> filament tips
+            surgeProgress = 0.0;
+            surgeIntensity = 1.0;
+
+            // Trigger 3D burst particles if WebGL scene is active
+            if (window.trigger3DKissBurst) {
+                window.trigger3DKissBurst();
+            }
+
+            spawnDomKissTrail(clientX, clientY);
+            playHarpArpeggio(false);
+
+            const whispers = [
+                'Warmest kiss sent to Taha ✨',
+                'Maaf kar do Taha — subah pakka call karungi 💋',
+                'Sending all my love & soft light to you, Taha ❤️',
+                'Next time kabhi naraz nahi karungi — promise ✨'
+            ];
+            showWhisper(whispers[(kissCount - 1) % whispers.length]);
+        }
+
+        function toggleCallVow() {
+            vowLocked = !vowLocked;
+            const btn = document.getElementById('vowBtn');
+            const text = document.getElementById('vowText');
+            const dot = document.getElementById('vowDot');
+
+            if (vowLocked) {
+                text.textContent = 'Promise Locked • Subah Call ✓';
+                btn.style.borderColor = 'rgba(251, 191, 36, 0.55)';
+                btn.style.background = 'rgba(245, 158, 11, 0.16)';
+                btn.style.boxShadow = '0 0 24px rgba(251, 191, 36, 0.25)';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_12px_#fcd34d]';
+
+                surgeProgress = 0.0;
+                surgeIntensity = 1.15;
+                if (window.trigger3DKissBurst) window.trigger3DKissBurst();
+                playHarpArpeggio(true);
+                showWhisper('Promise Locked: Subah pakka call & aaram se baat ❤️');
+            } else {
+                text.textContent = 'Subah Pakka Call';
+                btn.style.borderColor = '';
+                btn.style.background = '';
+                btn.style.boxShadow = '';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-300/85 shadow-[0_0_8px_rgba(252,211,77,0.75)]';
+            }
+        }
+
+        function applyPalette(idx) {
+            currentPaletteIdx = idx;
+            const pal = PALETTES[idx];
+            document.getElementById('statusDot').style.backgroundColor = pal.dotCss;
+            document.getElementById('statusDot').style.boxShadow = `0 0 8px ${pal.dotCss}`;
+
+            for (let i = 0; i < PALETTES.length; i++) {
+                const pill = document.getElementById(`pal${i}`);
+                if (pill) pill.classList.toggle('active', i === idx);
+            }
+
+            if (window.updateThreePalette) {
+                window.updateThreePalette(pal);
+            }
+        }
+
+        function regenerateBloom() {
+            bloomSeed = Math.random() * 999.9;
+            surgeProgress = 0.0;
+            surgeIntensity = 0.85;
+            if (window.rebuildThreeLily) {
+                window.rebuildThreeLily();
+            }
+            showWhisper('Generated a new Lycoris radiata bloom for Taha ✨');
+        }
+
+        function togglePause() {
+            isPaused = !isPaused;
+            const pill = document.getElementById('pausePill');
+            pill.textContent = isPaused ? 'Space Resume' : 'Space Pause';
+            pill.classList.toggle('active', isPaused);
+        }
+
+        function toggleHUD() {
+            const hud = document.getElementById('hudLayer');
+            const restoreBtn = document.getElementById('restoreHudBtn');
+            const hidden = hud.classList.toggle('hud-hidden');
+            restoreBtn.classList.toggle('hidden', !hidden);
+        }
+
+        // Keyboard Shortcuts (1, 2, 3, R, H, Space)
+        window.addEventListener('keydown', (e) => {
+            if (e.key === '1') applyPalette(0);
+            else if (e.key === '2') applyPalette(1);
+            else if (e.key === '3') applyPalette(2);
+            else if (e.key.toLowerCase() === 'r') regenerateBloom();
+            else if (e.key.toLowerCase() === 'h') toggleHUD();
+            else if (e.key === ' ') {
+                e.preventDefault();
+                togglePause();
+            }
+        });
+
+        // ============================================================================
+        // 4. THREE.JS + UNREALBLOOMPASS PHOTOREALISTIC BIOLUMINESCENT ENGINE
+        // ============================================================================
+        function seededRand(s) {
+            const x = Math.sin(s) * 10000;
+            return x - Math.floor(x);
+        }
+
+        // Create soft radial bokeh sprite texture procedurally (no external URLs)
+        function createBokehTexture() {
+            const c = document.createElement('canvas');
+            c.width = 128;
+            c.height = 128;
+            const g = c.getContext('2d');
+            const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+            grad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+            grad.addColorStop(0.25, 'rgba(255, 255, 255, 0.82)');
+            grad.addColorStop(0.55, 'rgba(255, 255, 255, 0.24)');
+            grad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+            g.fillStyle = grad;
+            g.fillRect(0, 0, 128, 128);
+            const tex = new THREE.CanvasTexture(c);
+            return tex;
+        }
+
+        function initWebGLMasterpiece() {
+            if (typeof THREE === 'undefined') return false;
+
+            let renderer;
+            try {
+                renderer = new THREE.WebGLRenderer({
+                    antialias: true,
+                    powerPreference: 'high-performance',
+                    alpha: false
+                });
+            } catch (e) {
+                return false;
+            }
+
+            const container = document.getElementById('webglContainer');
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.18;
+            container.appendChild(renderer.domElement);
+
+            const scene = new THREE.Scene();
+            const initialPal = PALETTES[currentPaletteIdx];
+            scene.background = new THREE.Color(initialPal.bgHex);
+            scene.fog = new THREE.FogExp2(initialPal.fogHex, 0.022);
+
+            const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 120);
+            camera.position.set(0, 4.6, 15.8);
+
+            // Smooth OrbitControls (Drag to Orbit, Scroll/Pinch to Zoom)
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.055;
+            controls.enablePan = false;
+            controls.minDistance = 6.5;
+            controls.maxDistance = 28.0;
+            controls.target.set(0, 1.1, 0);
+            controls.autoRotate = true;
+            controls.autoRotateSpeed = 0.65;
+
+            // Post-Processing Optical Bloom Pipeline
+            let composer = null;
+            let bloomPass = null;
+            if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
+                composer = new THREE.EffectComposer(renderer);
+                const renderPass = new THREE.RenderPass(scene, camera);
+                composer.addPass(renderPass);
+
+                const isMobile = window.innerWidth < 768;
+                bloomPass = new THREE.UnrealBloomPass(
+                    new THREE.Vector2(window.innerWidth, window.innerHeight),
+                    isMobile ? 1.15 : 1.32,  // Bloom strength
+                    0.68,                    // Bloom radius
+                    0.16                     // Bloom threshold
+                );
+                composer.addPass(bloomPass);
+            }
+
+            // Atmospheric Point Lights illuminating the translucent flower
+            const coreLight = new THREE.PointLight(initialPal.lightPrimary, 2.6, 24);
+            coreLight.position.set(0, 1.8, 0);
+            scene.add(coreLight);
+
+            const accentLight = new THREE.PointLight(initialPal.lightAccent, 2.1, 26);
+            accentLight.position.set(4.5, 4.2, 4.5);
+            scene.add(accentLight);
+
+            const rimLight = new THREE.PointLight(0xffffff, 1.1, 30);
+            rimLight.position.set(-5.5, -2.0, -5.0);
+            scene.add(rimLight);
+
+            // Root Group for the Lycoris radiata Spider Lily
+            const flowerRoot = new THREE.Group();
+            scene.add(flowerRoot);
+
+            // Track animated floral components
+            let animatedTepals = [];
+            let animatedFilaments = [];
+            let stemConduitMesh = null;
+            let coreReceptacleMesh = null;
+            let shockRingMesh = null;
+
+            // ========================================================================
+            // BUILD CUSTOM 3D SINUSOIDAL RUFFLED TEPAL (RIBBON) GEOMETRY
+            // ========================================================================
+            function createRuffledTepalGeometry(length, maxWidth, curlStrength, ruffleFreq, ruffleAmp, phase) {
+                const lengthSegs = 36;
+                const widthSegs = 8;
+                const positions = [];
+                const colors = [];
+                const uvs = [];
+                const indices = [];
+
+                const baseVerts = []; // Store undeformed vertices for harmonic breeze + shockwave updates
+
+                for (let i = 0; i <= lengthSegs; i++) {
+                    const u = i / lengthSegs; // 0 = base at receptacle, 1 = curled tip
+
+                    // Classic Spider Lily recurved spine: rises outward then curls gracefully backward
+                    const reach = Math.sin(u * Math.PI * 0.76) * length;
+                    const lift = Math.sin(u * Math.PI * 0.58) * (length * 0.42)
+                               - Math.pow(u, 2.55) * (length * 0.56 * curlStrength);
+
+                    // Tapering ribbon width profile
+                    const halfW = maxWidth * Math.sin(Math.pow(u, 0.62) * Math.PI) * 0.55;
+
+                    // Sinusoidal wavy margins along edges
+                    const edgeRuffle = Math.sin(u * Math.PI * ruffleFreq + phase) * ruffleAmp * Math.sin(u * Math.PI);
+
+                    for (let j = 0; j <= widthSegs; j++) {
+                        const v = (j / widthSegs) * 2 - 1; // -1 (left margin) to 0 (midrib) to +1 (right margin)
+                        const absV = Math.abs(v);
+
+                        // Cupped cross-section + ruffled margin lift
+                        const lateralX = v * halfW;
+                        const cupY = -Math.pow(absV, 1.8) * (halfW * 0.28)
+                                   + Math.pow(absV, 1.5) * edgeRuffle * (v >= 0 ? 1 : -0.85);
+
+                        const vx = lateralX;
+                        const vy = lift + cupY;
+                        const vz = reach;
+
+                        positions.push(vx, vy, vz);
+                        baseVerts.push({ x: vx, y: vy, z: vz, u, v, absV });
+                        colors.push(1, 1, 1);
+                        uvs.push((v + 1) * 0.5, u);
+                    }
+                }
+
+                const stride = widthSegs + 1;
+                for (let i = 0; i < lengthSegs; i++) {
+                    for (let j = 0; j < widthSegs; j++) {
+                        const a = i * stride + j;
+                        const b = (i + 1) * stride + j;
+                        const c = (i + 1) * stride + (j + 1);
+                        const d = i * stride + (j + 1);
+                        indices.push(a, b, d);
+                        indices.push(b, c, d);
+                    }
+                }
+
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+                geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+                geo.setIndex(indices);
+                geo.computeVertexNormals();
+                geo.userData.baseVerts = baseVerts;
+                return geo;
+            }
+
+            // ========================================================================
+            // BUILD ANATOMICALLY FAITHFUL 6-FLORET LYCORIS RADIATA CLUSTER
+            // ========================================================================
+            function buildSpiderLilyCluster() {
+                // Clear existing flower children cleanly
+                while (flowerRoot.children.length > 0) {
+                    const child = flowerRoot.children[0];
+                    flowerRoot.remove(child);
+                }
+                animatedTepals = [];
+                animatedFilaments = [];
+
+                const pal = PALETTES[currentPaletteIdx];
+                let s = bloomSeed;
+
+                // 1. Slender Translucent Glowing Stem
+                const stemCurve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, -7.8, 0),
+                    new THREE.Vector3(Math.sin(s) * 0.25, -4.8, Math.cos(s) * 0.22),
+                    new THREE.Vector3(-Math.sin(s) * 0.18, -1.6, Math.sin(s) * 0.18),
+                    new THREE.Vector3(0, 1.35, 0)
+                ]);
+
+                const outerStemGeo = new THREE.TubeGeometry(stemCurve, 32, 0.11, 12, false);
+                const outerStemMat = new THREE.MeshBasicMaterial({
+                    color: pal.stemBase,
+                    transparent: true,
+                    opacity: 0.34,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                flowerRoot.add(new THREE.Mesh(outerStemGeo, outerStemMat));
+
+                const innerStemGeo = new THREE.TubeGeometry(stemCurve, 32, 0.042, 10, false);
+                const innerStemMat = new THREE.MeshBasicMaterial({
+                    color: pal.stemTip,
+                    transparent: true,
+                    opacity: 0.85,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                stemConduitMesh = new THREE.Mesh(innerStemGeo, innerStemMat);
+                flowerRoot.add(stemConduitMesh);
+
+                // 2. Central Umbel Receptacle Core
+                const coreGeo = new THREE.SphereGeometry(0.24, 20, 20);
+                const coreMat = new THREE.MeshBasicMaterial({
+                    color: pal.veinHex,
+                    transparent: true,
+                    opacity: 0.85,
+                    blending: THREE.AdditiveBlending
+                });
+                coreReceptacleMesh = new THREE.Mesh(coreGeo, coreMat);
+                coreReceptacleMesh.position.set(0, 1.38, 0);
+                flowerRoot.add(coreReceptacleMesh);
+
+                // Expanding 3D Shockwave Ring at Crown
+                const ringGeo = new THREE.RingGeometry(0.18, 0.32, 48);
+                ringGeo.rotateX(-Math.PI / 2);
+                const ringMat = new THREE.MeshBasicMaterial({
+                    color: pal.veinHex,
+                    transparent: true,
+                    opacity: 0.0,
+                    side: THREE.DoubleSide,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                shockRingMesh = new THREE.Mesh(ringGeo, ringMat);
+                shockRingMesh.position.set(0, 1.42, 0);
+                flowerRoot.add(shockRingMesh);
+
+                // 3. Six Radial Florets in Lush Umbel Crown
+                const floretCount = 6;
+                for (let f = 0; f < floretCount; f++) {
+                    const floretGroup = new THREE.Group();
+                    floretGroup.position.set(0, 1.38, 0);
+
+                    const azimuth = (f / floretCount) * Math.PI * 2 + (seededRand(s++) - 0.5) * 0.14;
+                    const outwardTilt = 0.64 + seededRand(s++) * 0.14;
+                    floretGroup.rotation.y = azimuth;
+
+                    const floretTiltGroup = new THREE.Group();
+                    floretTiltGroup.rotation.x = outwardTilt;
+                    floretGroup.add(floretTiltGroup);
+
+                    // Floret Pedicel Stalk
+                    const pedicelLen = 0.82 + seededRand(s++) * 0.18;
+                    const pedGeo = new THREE.CylinderGeometry(0.025, 0.04, pedicelLen, 8);
+                    pedGeo.translate(0, pedicelLen * 0.5, 0);
+                    const pedMat = new THREE.MeshBasicMaterial({
+                        color: pal.stemTip,
+                        transparent: true,
+                        opacity: 0.55,
+                        blending: THREE.AdditiveBlending,
+                        depthWrite: false
+                    });
+                    floretTiltGroup.add(new THREE.Mesh(pedGeo, pedMat));
+
+                    // Blossom Head at tip of pedicel
+                    const blossomHead = new THREE.Group();
+                    blossomHead.position.set(0, pedicelLen, 0);
+                    floretTiltGroup.add(blossomHead);
+
+                    // 6 Recurved Wavy-Edged Ribbon Tepals per Floret
+                    const tepalCount = 6;
+                    for (let p = 0; p < tepalCount; p++) {
+                        const tepalHolder = new THREE.Group();
+                        tepalHolder.rotation.y = (p / tepalCount) * Math.PI * 2 + (seededRand(s++) - 0.5) * 0.12;
+
+                        const pLen = 2.45 + seededRand(s++) * 0.45;
+                        const pWidth = 0.36 + seededRand(s++) * 0.08;
+                        const curl = 0.85 + seededRand(s++) * 0.32;
+                        const rFreq = 4.2 + seededRand(s++) * 1.8;
+                        const rAmp = 0.075 + seededRand(s++) * 0.035;
+                        const phase = seededRand(s++) * Math.PI * 2;
+
+                        const tepalGeo = createRuffledTepalGeometry(pLen, pWidth, curl, rFreq, rAmp, phase);
+                        const tepalMat = new THREE.MeshBasicMaterial({
+                            vertexColors: true,
+                            transparent: true,
+                            opacity: 0.78,
+                            side: THREE.DoubleSide,
+                            blending: THREE.AdditiveBlending,
+                            depthWrite: false
+                        });
+
+                        const tepalMesh = new THREE.Mesh(tepalGeo, tepalMat);
+                        tepalHolder.add(tepalMesh);
+                        blossomHead.add(tepalHolder);
+
+                        animatedTepals.push({
+                            mesh: tepalMesh,
+                            geo: tepalGeo,
+                            phase,
+                            floretIdx: f
+                        });
+                    }
+
+                    // 6 Ultra-Long Sweeping Filaments (Stamens) + Radiant Golden Anthers per Floret (36 Total)
+                    const stamenCount = 6;
+                    for (let st = 0; st < stamenCount; st++) {
+                        const stAngle = (st / stamenCount) * Math.PI * 2 + 0.28 + (seededRand(s++) - 0.5) * 0.16;
+                        const stLen = 3.65 + seededRand(s++) * 0.85;
+                        const archH = 1.65 + seededRand(s++) * 0.65;
+                        const hook = 0.55 + seededRand(s++) * 0.28;
+                        const stPhase = seededRand(s++) * Math.PI * 2;
+
+                        // Build smooth CatmullRom filament curve
+                        const curvePts = [];
+                        const segs = 14;
+                        const cosA = Math.cos(stAngle);
+                        const sinA = Math.sin(stAngle);
+
+                        for (let k = 0; k <= segs; k++) {
+                            const t = k / segs;
+                            const radial = Math.pow(t, 0.86) * stLen;
+                            const height = Math.sin(t * Math.PI * 0.74) * archH + Math.pow(t, 3.1) * hook;
+                            curvePts.push(new THREE.Vector3(radial * cosA, height, radial * sinA));
+                        }
+
+                        const filCurve = new THREE.CatmullRomCurve3(curvePts);
+                        const filGeo = new THREE.TubeGeometry(filCurve, 22, 0.014, 6, false);
+
+                        // Vertex color gradient along filament
+                        const posAttr = filGeo.attributes.position;
+                        const colArr = new Float32Array(posAttr.count * 3);
+                        filGeo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+
+                        const filMat = new THREE.MeshBasicMaterial({
+                            vertexColors: true,
+                            transparent: true,
+                            opacity: 0.88,
+                            blending: THREE.AdditiveBlending,
+                            depthWrite: false
+                        });
+                        const filMesh = new THREE.Mesh(filGeo, filMat);
+                        blossomHead.add(filMesh);
+
+                        // Glowing Oval Anther Capsule at Filament Tip
+                        const antherGeo = new THREE.SphereGeometry(0.068, 12, 12);
+                        antherGeo.scale(1.5, 0.75, 0.85);
+                        const antherMat = new THREE.MeshBasicMaterial({
+                            color: pal.antherHex,
+                            transparent: true,
+                            opacity: 0.96,
+                            blending: THREE.AdditiveBlending
+                        });
+                        const antherMesh = new THREE.Mesh(antherGeo, antherMat);
+                        const tipPt = curvePts[curvePts.length - 1];
+                        antherMesh.position.copy(tipPt);
+                        antherMesh.rotation.y = -stAngle;
+                        blossomHead.add(antherMesh);
+
+                        animatedFilaments.push({
+                            mesh: filMesh,
+                            geo: filGeo,
+                            anther: antherMesh,
+                            basePts: curvePts,
+                            stAngle,
+                            phase: stPhase,
+                            floretIdx: f
+                        });
+                    }
+
+                    flowerRoot.add(floretGroup);
+                }
+
+                updateTepalAndFilamentColors(0);
+            }
+
+            // ========================================================================
+            // 5. BIOLUMINESCENT SPORES & INTERACTIVE KISS BURST PARTICLE SYSTEMS
+            // ========================================================================
+            const bokehTex = createBokehTexture();
+            const isMobile = window.innerWidth < 768;
+            const sporeCount = isMobile ? 220 : 380;
+
+            const sporeGeo = new THREE.BufferGeometry();
+            const sporePositions = new Float32Array(sporeCount * 3);
+            const sporeColors = new Float32Array(sporeCount * 3);
+            const sporeData = [];
+
+            for (let i = 0; i < sporeCount; i++) {
+                const radius = 1.6 + Math.random() * 11.5;
+                const theta = Math.random() * Math.PI * 2;
+                const y = (Math.random() - 0.45) * 14.0;
+
+                sporePositions[i * 3] = Math.cos(theta) * radius;
+                sporePositions[i * 3 + 1] = y;
+                sporePositions[i * 3 + 2] = Math.sin(theta) * radius;
+
+                sporeData.push({
+                    radius,
+                    theta,
+                    y,
+                    orbitSpeed: (0.08 + Math.random() * 0.16) * (Math.random() < 0.5 ? 1 : -1),
+                    riseSpeed: 0.18 + Math.random() * 0.35,
+                    phase: Math.random() * Math.PI * 2,
+                    colorBand: i % 3
+                });
+            }
+
+            sporeGeo.setAttribute('position', new THREE.BufferAttribute(sporePositions, 3));
+            sporeGeo.setAttribute('color', new THREE.BufferAttribute(sporeColors, 3));
+
+            const sporeMat = new THREE.PointsMaterial({
+                size: isMobile ? 0.34 : 0.38,
+                map: bokehTex,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.85,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            const sporePoints = new THREE.Points(sporeGeo, sporeMat);
+            scene.add(sporePoints);
+
+            // Interactive Kiss Burst Particles (Rose-Gold / Magenta Motes Shooting from Crown)
+            const burstCount = 140;
+            const burstGeo = new THREE.BufferGeometry();
+            const burstPositions = new Float32Array(burstCount * 3);
+            const burstColors = new Float32Array(burstCount * 3);
+            const burstVel = [];
+
+            for (let i = 0; i < burstCount; i++) {
+                burstPositions[i * 3 + 1] = -999; // Hidden offscreen until triggered
+                burstVel.push({ vx: 0, vy: 0, vz: 0, life: 0 });
+            }
+
+            burstGeo.setAttribute('position', new THREE.BufferAttribute(burstPositions, 3));
+            burstGeo.setAttribute('color', new THREE.BufferAttribute(burstColors, 3));
+
+            const burstMat = new THREE.PointsMaterial({
+                size: 0.48,
+                map: bokehTex,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.95,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            const burstPoints = new THREE.Points(burstGeo, burstMat);
+            scene.add(burstPoints);
+
+            window.trigger3DKissBurst = function () {
+                const cRose = new THREE.Color(0xfb7185);
+                const cGold = new THREE.Color(0xfde047);
+                const cMagenta = new THREE.Color(0xf472b6);
+
+                for (let i = 0; i < burstCount; i++) {
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.acos(2 * Math.random() - 1);
+                    const speed = 1.6 + Math.random() * 4.2;
+
+                    burstPositions[i * 3] = (Math.random() - 0.5) * 0.4;
+                    burstPositions[i * 3 + 1] = 1.45 + (Math.random() - 0.5) * 0.3;
+                    burstPositions[i * 3 + 2] = (Math.random() - 0.5) * 0.4;
+
+                    burstVel[i].vx = Math.sin(phi) * Math.cos(theta) * speed;
+                    burstVel[i].vy = Math.abs(Math.cos(phi)) * speed * 0.85 + 0.65;
+                    burstVel[i].vz = Math.sin(phi) * Math.sin(theta) * speed;
+                    burstVel[i].life = 1.0;
+
+                    const pick = i % 3 === 0 ? cGold : (i % 3 === 1 ? cRose : cMagenta);
+                    burstColors[i * 3] = pick.r;
+                    burstColors[i * 3 + 1] = pick.g;
+                    burstColors[i * 3 + 2] = pick.b;
+                }
+                burstGeo.attributes.position.needsUpdate = true;
+                burstGeo.attributes.color.needsUpdate = true;
+            };
+
+            // ========================================================================
+            // 6. DYNAMIC VERTEX COLORING, HARMONIC WIND & SHOCKWAVE SURGE
+            // ========================================================================
+            const tmpC1 = new THREE.Color();
+            const tmpC2 = new THREE.Color();
+            const tmpC3 = new THREE.Color();
+            const tmpVein = new THREE.Color();
+            const tmpSurge = new THREE.Color(0xffedd5);
+            const tmpVowGold = new THREE.Color(0xfbbf24);
+            const workColor = new THREE.Color();
+
+            function updateSporeColors() {
+                const pal = PALETTES[currentPaletteIdx];
+                const ca = new THREE.Color(pal.sporeHexA);
+                const cb = new THREE.Color(pal.sporeHexB);
+                const cc = new THREE.Color(pal.sporeHexC);
+
+                for (let i = 0; i < sporeCount; i++) {
+                    const band = sporeData[i].colorBand;
+                    const src = band === 0 ? ca : (band === 1 ? cb : cc);
+                    sporeColors[i * 3] = src.r;
+                    sporeColors[i * 3 + 1] = src.g;
+                    sporeColors[i * 3 + 2] = src.b;
+                }
+                sporeGeo.attributes.color.needsUpdate = true;
+            }
+
+            function updateTepalAndFilamentColors(elapsedTime) {
+                const pal = PALETTES[currentPaletteIdx];
+                tmpC1.setHex(pal.petalBase);
+                tmpC2.setHex(pal.petalMid);
+                tmpC3.setHex(pal.petalTip);
+                tmpVein.setHex(pal.veinHex);
+
+                // Warm sunrise gold-rose tint if "Subah Pakka Call" vow is locked
+                if (vowGoldBlend > 0.01) {
+                    tmpC1.lerp(tmpVowGold, vowGoldBlend * 0.45);
+                    tmpVein.lerp(tmpSurge, vowGoldBlend * 0.5);
+                }
+
+                // Update Tepals (Base -> Mid -> Tip + Luminous Midrib Vein + Kiss Surge)
+                for (let tObj of animatedTepals) {
+                    const posAttr = tObj.geo.attributes.position;
+                    const colAttr = tObj.geo.attributes.color;
+                    const baseVerts = tObj.geo.userData.baseVerts;
+
+                    for (let i = 0; i < baseVerts.length; i++) {
+                        const bv = baseVerts[i];
+                        const u = bv.u;
+
+                        // Gentle harmonic breeze flutter toward tepal tips
+                        const flutter = Math.sin(elapsedTime * 1.65 + u * 4.2 + tObj.phase) * 0.065 * u * u;
+                        posAttr.setXYZ(i, bv.x + flutter * 0.6, bv.y + flutter, bv.z);
+
+                        // Gradient along petal length
+                        if (u < 0.5) {
+                            workColor.copy(tmpC1).lerp(tmpC2, u * 2.0);
+                        } else {
+                            workColor.copy(tmpC2).lerp(tmpC3, (u - 0.5) * 2.0);
+                        }
+
+                        // Bright bioluminescent midrib vein along center (absV near 0)
+                        const veinFactor = Math.max(0, 1.0 - bv.absV * 3.4);
+                        workColor.lerp(tmpVein, veinFactor * 0.62);
+
+                        // Luminous rim highlight on outer edges
+                        if (bv.absV > 0.82) {
+                            workColor.lerp(tmpC3, 0.35);
+                        }
+
+                        // Traveling Kiss Shockwave Surge along petal veins
+                        if (surgeProgress >= 0 && surgeProgress <= 1.35) {
+                            const wavePos = (surgeProgress - 0.18) * 1.45; // Travels 0 -> 1 along petal
+                            const dist = Math.abs(u - wavePos);
+                            if (dist < 0.24) {
+                                const waveGlow = (1.0 - dist / 0.24) * surgeIntensity;
+                                workColor.lerp(tmpSurge, Math.min(1, waveGlow * 0.92));
+                            }
+                        }
+
+                        colAttr.setXYZ(i, workColor.r, workColor.g, workColor.b);
+                    }
+
+                    posAttr.needsUpdate = true;
+                    colAttr.needsUpdate = true;
+                }
+
+                // Update Sweeping Filaments & Radiant Anthers
+                const fBase = new THREE.Color(pal.filamentBase);
+                const fTip = new THREE.Color(pal.filamentTip);
+                const aCol = new THREE.Color(pal.antherHex);
+                if (vowGoldBlend > 0.01) {
+                    fBase.lerp(tmpVowGold, vowGoldBlend * 0.5);
+                }
+
+                for (let fObj of animatedFilaments) {
+                    // Harmonic ocean-breeze curl-noise sway on filament & anther
+                    const swayX = Math.sin(elapsedTime * 1.35 + fObj.phase) * 0.14
+                                + Math.cos(elapsedTime * 0.85 + fObj.floretIdx) * 0.06;
+                    const swayY = Math.cos(elapsedTime * 1.2 + fObj.phase) * 0.11;
+                    const swayZ = Math.sin(elapsedTime * 1.1 + fObj.phase * 1.3) * 0.14;
+
+                    fObj.mesh.rotation.set(swayY * 0.22, swayX * 0.25, swayZ * 0.22);
+
+                    const tipBase = fObj.basePts[fObj.basePts.length - 1];
+                    const tipWorld = tipBase.clone().applyEuler(fObj.mesh.rotation);
+                    fObj.anther.position.copy(tipWorld);
+
+                    // Pulse anther scale & brightness when kiss surge reaches tips
+                    let tipSurge = 0;
+                    if (surgeProgress >= 0.45 && surgeProgress <= 1.35) {
+                        tipSurge = Math.sin(((surgeProgress - 0.45) / 0.9) * Math.PI) * surgeIntensity;
+                    }
+                    const pulseScale = 1.0 + Math.sin(elapsedTime * 3.0 + fObj.phase) * 0.15 + tipSurge * 0.75;
+                    fObj.anther.scale.set(1.5 * pulseScale, 0.75 * pulseScale, 0.85 * pulseScale);
+                    fObj.anther.material.color.copy(aCol).lerp(tmpSurge, tipSurge * 0.65);
+
+                    // Update filament vertex colors with traveling photon pulse
+                    const colAttr = fObj.geo.attributes.color;
+                    const count = colAttr.count;
+                    const photonU = (elapsedTime * 0.45 + fObj.phase * 0.2) % 1.0;
+
+                    for (let i = 0; i < count; i++) {
+                        const u = i / count;
+                        workColor.copy(fBase).lerp(fTip, u);
+
+                        // Ambient traveling light photon
+                        const pDist = Math.abs(u - photonU);
+                        if (pDist < 0.12) {
+                            workColor.lerp(tmpVein, (1 - pDist / 0.12) * 0.55);
+                        }
+
+                        // Kiss surge shooting out to filament tips
+                        if (surgeProgress >= 0.35 && surgeProgress <= 1.35) {
+                            const sPos = (surgeProgress - 0.35) * 1.25;
+                            const sDist = Math.abs(u - sPos);
+                            if (sDist < 0.28) {
+                                workColor.lerp(tmpSurge, (1 - sDist / 0.28) * surgeIntensity);
+                            }
+                        }
+
+                        colAttr.setXYZ(i, workColor.r, workColor.g, workColor.b);
+                    }
+                    colAttr.needsUpdate = true;
+                }
+            }
+
+            window.updateThreePalette = function (pal) {
+                scene.background.setHex(pal.bgHex);
+                scene.fog.color.setHex(pal.fogHex);
+                coreLight.color.setHex(pal.lightPrimary);
+                accentLight.color.setHex(pal.lightAccent);
+                updateSporeColors();
+                buildSpiderLilyCluster();
+            };
+
+            window.rebuildThreeLily = function () {
+                buildSpiderLilyCluster();
+            };
+
+            // Initial build
+            buildSpiderLilyCluster();
+            updateSporeColors();
+
+            // ========================================================================
+            // 7. CLICK / TAP ON FLOWER FOR KISS PULSE (DISTINGUISHING FROM DRAG ORBIT)
+            // ========================================================================
+            let pointerDownPos = { x: 0, y: 0 };
+            const domEl = renderer.domElement;
+
+            domEl.addEventListener('pointerdown', (e) => {
+                pointerDownPos.x = e.clientX;
+                pointerDownPos.y = e.clientY;
+            });
+
+            domEl.addEventListener('pointerup', (e) => {
+                const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+                if (moved < 6) {
+                    triggerKissSurge(e.clientX, e.clientY);
+                }
+            });
+
+            // Responsive Resize Handler
+            window.addEventListener('resize', () => {
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h);
+                if (composer) composer.setSize(w, h);
+                if (bloomPass) bloomPass.resolution.set(w, h);
+            });
+
+            // ========================================================================
+            // 8. MAIN 60FPS ANIMATION LOOP
+            // ========================================================================
+            const clock = new THREE.Clock();
+            let elapsedTime = 0;
+
+            function animate() {
+                requestAnimationFrame(animate);
+
+                const delta = Math.min(clock.getDelta(), 0.05);
+                if (!isPaused) {
+                    elapsedTime += delta;
+                }
+
+                // Smoothly interpolate Vow sunrise gold-rose blend
+                const targetVowBlend = vowLocked ? 1.0 : 0.0;
+                vowGoldBlend += (targetVowBlend - vowGoldBlend) * 0.06;
+
+                // Advance Kiss Shockwave Surge (Stem -> Petals -> Filaments)
+                if (surgeProgress >= 0) {
+                    surgeProgress += delta * 1.15;
+                    if (surgeProgress > 1.35) {
+                        surgeProgress = -1;
+                        surgeIntensity = 0;
+                    }
+                }
+
+                // Update expanding 3D shockwave ring & stem pulse
+                if (shockRingMesh) {
+                    if (surgeProgress >= 0 && surgeProgress <= 1.1) {
+                        const ringScale = 1.0 + surgeProgress * 18.0;
+                        shockRingMesh.scale.set(ringScale, ringScale, ringScale);
+                        shockRingMesh.material.opacity = (1.0 - surgeProgress / 1.1) * 0.75 * surgeIntensity;
+                    } else {
+                        shockRingMesh.material.opacity = 0;
+                    }
+                }
+
+                if (coreReceptacleMesh) {
+                    const corePulse = 1.0 + Math.sin(elapsedTime * 2.4) * 0.12 + (surgeProgress >= 0 ? 0.45 * (1 - Math.min(1, surgeProgress)) : 0);
+                    coreReceptacleMesh.scale.setScalar(corePulse);
+                    coreLight.intensity = 2.5 + Math.sin(elapsedTime * 2.2) * 0.4 + vowGoldBlend * 1.2 + (surgeProgress >= 0 ? 2.2 * (1 - Math.min(1, surgeProgress)) : 0);
+                }
+
+                if (!isPaused) {
+                    // Gentle organic breathing float of the entire flower
+                    flowerRoot.position.y = Math.sin(elapsedTime * 0.9) * 0.14;
+                    updateTepalAndFilamentColors(elapsedTime);
+
+                    // Orbiting & rising 3D bioluminescent spores
+                    for (let i = 0; i < sporeCount; i++) {
+                        const sd = sporeData[i];
+                        sd.theta += sd.orbitSpeed * delta;
+                        sd.y += sd.riseSpeed * delta;
+                        if (sd.y > 7.5) sd.y = -6.5;
+
+                        const wobble = Math.sin(elapsedTime * 1.4 + sd.phase) * 0.25;
+                        sporePositions[i * 3] = Math.cos(sd.theta) * (sd.radius + wobble);
+                        sporePositions[i * 3 + 1] = sd.y;
+                        sporePositions[i * 3 + 2] = Math.sin(sd.theta) * (sd.radius + wobble);
+                    }
+                    sporeGeo.attributes.position.needsUpdate = true;
+                }
+
+                // Update interactive 3D kiss burst motes
+                let burstActive = false;
+                for (let i = 0; i < burstCount; i++) {
+                    const bv = burstVel[i];
+                    if (bv.life > 0) {
+                        burstActive = true;
+                        burstPositions[i * 3] += bv.vx * delta;
+                        burstPositions[i * 3 + 1] += bv.vy * delta;
+                        burstPositions[i * 3 + 2] += bv.vz * delta;
+
+                        bv.vx *= 0.97;
+                        bv.vy = bv.vy * 0.97 + 0.35 * delta; // Gentle upward drift
+                        bv.vz *= 0.97;
+                        bv.life -= delta * 0.55;
+
+                        if (bv.life <= 0) {
+                            burstPositions[i * 3 + 1] = -999;
+                        }
+                    }
+                }
+                if (burstActive) {
+                    burstGeo.attributes.position.needsUpdate = true;
+                }
+
+                controls.autoRotate = !isPaused;
+                controls.update();
+
+                if (composer) {
+                    composer.render();
+                } else {
+                    renderer.render(scene, camera);
+                }
+            }
+
+            animate();
+            return true;
+        }
+
+        // ============================================================================
+        // 5. GRACEFUL HIGH-DPI CANVAS 2D FALLBACK (ONLY IF WEBGL FAILS)
+        // ============================================================================
+        function initCanvas2DFallback() {
+            document.getElementById('webglContainer').classList.add('hidden');
+            const canvas = document.getElementById('fallbackCanvas');
+            canvas.classList.remove('hidden');
+            const ctx = canvas.getContext('2d');
+
+            let w = window.innerWidth;
+            let h = window.innerHeight;
+            let rotY = 0;
+
+            function resize() {
+                w = window.innerWidth;
+                h = window.innerHeight;
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = w * dpr;
+                canvas.height = h * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            canvas.addEventListener('click', (e) => triggerKissSurge(e.clientX, e.clientY));
+
+            let t = 0;
+            function renderFallback() {
+                if (!isPaused) {
+                    t += 0.016;
+                    rotY += 0.004;
+                }
+
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = '#020309';
+                ctx.fillRect(0, 0, w, h);
+
+                ctx.globalCompositeOperation = 'lighter';
+                const cx = w * 0.5;
+                const cy = h * 0.48;
+                const scale = Math.min(w, h) * 0.32;
+
+                // Stem
+                ctx.beginPath();
+                ctx.moveTo(cx, cy + 20);
+                ctx.quadraticCurveTo(cx + 12, cy + scale * 0.7, cx, cy + scale * 1.4);
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // 6 Florets x 6 Petals + 6 Stamens
+                for (let f = 0; f < 6; f++) {
+                    const fAng = (f / 6) * Math.PI * 2 + rotY;
+                    const fx = cx + Math.cos(fAng) * 28;
+                    const fy = cy + Math.sin(fAng) * 14;
+
+                    for (let p = 0; p < 6; p++) {
+                        const pAng = fAng + (p / 6) * Math.PI * 2;
+                        const tipX = fx + Math.cos(pAng) * (scale * 0.55);
+                        const tipY = fy + Math.sin(pAng) * (scale * 0.42) + Math.sin(t * 2 + p) * 6;
+
+                        ctx.beginPath();
+                        ctx.moveTo(fx, fy);
+                        ctx.quadraticCurveTo(
+                            fx + Math.cos(pAng + 0.3) * scale * 0.35,
+                            fy + Math.sin(pAng + 0.3) * scale * 0.25 - 24,
+                            tipX,
+                            tipY
+                        );
+                        ctx.strokeStyle = currentPaletteIdx === 1 ? 'rgba(244, 63, 94, 0.65)' : 'rgba(56, 189, 248, 0.65)';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                    }
+
+                    for (let st = 0; st < 6; st++) {
+                        const sAng = fAng + (st / 6) * Math.PI * 2 + 0.25;
+                        const sx = fx + Math.cos(sAng) * (scale * 0.88);
+                        const sy = fy + Math.sin(sAng) * (scale * 0.68) - 32 + Math.cos(t * 1.8 + st) * 8;
+
+                        ctx.beginPath();
+                        ctx.moveTo(fx, fy);
+                        ctx.quadraticCurveTo(fx + Math.cos(sAng) * scale * 0.45, fy - 48, sx, sy);
+                        ctx.strokeStyle = 'rgba(244, 114, 182, 0.45)';
+                        ctx.lineWidth = 1.1;
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.arc(sx, sy, 2.5, 0, Math.PI * 2);
+                        ctx.fillStyle = '#fde047';
+                        ctx.fill();
+                    }
+                }
+
+                requestAnimationFrame(renderFallback);
+            }
+            renderFallback();
+        }
+
+        // Boot WebGL Three.js Masterpiece with Automatic Canvas 2D Fallback
+        window.addEventListener('DOMContentLoaded', () => {
+            const webglReady = initWebGLMasterpiece();
+            if (!webglReady) {
+                initCanvas2DFallback();
+            }
+        });
+    </script>
+</body>
+</html>
